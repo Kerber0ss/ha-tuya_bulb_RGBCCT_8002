@@ -1,0 +1,56 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "menu_options": {
+          "capture": "Learn from Tuya Smart",
+          "manual": "Enter known lamp parameters",
+          "tuya_account": "Select a lamp from Tuya"
+        }
+      },
+      "capture": {
+        "title": "Add a lamp",
+        "description": "Choose the ESPHome transmit action and enter the local key for this lamp.",
+        "data": {
+          "name": "Lamp name",
+          "bridge": "ESPHome action",
+          "key": "Tuya local key"
+        }
+      },
+      "listen": {
+        "title": "Learn ON and OFF",
+        "description": "Within two minutes, turn this lamp off and then on in Tuya Smart with Bluetooth enabled. Then press Submit."
+      },
+      "manual": {
+        "title": "Add a lamp manually",
+        "description": "Enter the source, destination and most recent sequence as four hexadecimal digits each.",
+        "data": {
+          "name": "Lamp name",
+          "bridge": "ESPHome action",
+          "key": "Tuya local key",
+          "mask": "Mesh XOR mask (32 hex digits)",
+          "source": "Source",
+          "target": "Destination",
+          "sequence": "Last sequence"
+        }
+      },
+      "tuya_account": {
+        "title": "Lamp from Tuya",
+        "description": "Choose a lamp already available to the built-in Tuya integration.",
+        "data": {
+          "device": "Lamp",
+          "bridge": "ESPHome action"
+        }
+      }
+    },
+    "error": {
+      "invalid_data": "Check the lengths and format of the key and hexadecimal fields.",
+      "no_match": "No matching ON/OFF pair yet. Make sure the proxy can hear both commands and the local key belongs to this lamp."
+    },
+    "abort": {
+      "already_configured": "This source and destination are already configured.",
+      "no_bridge": "No compatible ESPHome transmit action is available. Install and connect the BLE transmitter first.",
+      "no_tuya_lamps": "No RGBCCT 8002 keys are available from the built-in Tuya integration."
+    }
+  }
+}

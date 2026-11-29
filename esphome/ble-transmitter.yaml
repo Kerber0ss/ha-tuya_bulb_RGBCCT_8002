@@ -1,0 +1,80 @@
+# ESPHome 2026.11.0, classic ESP32 using the ESP-IDF Bluedroid stack.
+substitutions:
+  name: esp32-bluetooth-proxy
+  friendly_name: Bluetooth Proxy
+
+packages:
+  esphome.bluetooth-proxy: github://esphome/bluetooth-proxies/esp32-generic/esp32-generic.yaml@main
+
+esphome:
+  name: ${name}
+  name_add_mac_suffix: false
+  friendly_name: ${friendly_name}
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+captive_portal:
+
+globals:
+  - id: tuya_tx_busy
+    type: bool
+    initial_value: 'false'
+  - id: tuya_tx_started
+    type: bool
+    initial_value: 'false'
+
+api:
+  encryption:
+    key: !secret bluetooth_proxy_api_key
+  actions:
+    - action: tuya_8002_send
+      supports_response: status
+      variables:
+        frame: string
+      then:
+        - if:
+            condition:
+              lambda: |-
+                if (id(tuya_tx_busy) || frame.size() != 62) return false;
+                static uint8_t data[31];
+                auto nibble = [](char c) {
+                  if (c >= '0' && c <= '9') return c - '0';
+                  if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+                  return -1;
+                };
+                for (unsigned i = 0; i < sizeof(data); ++i) {
+                  const int high = nibble(frame[2 * i]);
+                  const int low = nibble(frame[2 * i + 1]);
+                  if (high < 0 || low < 0) return false;
+                  data[i] = uint8_t((high << 4) | low);
+                }
+                if (data[0] != 0x02 || data[1] != 0x01 || data[3] != 0x1B ||
+                    data[4] != 0x03 || data[5] != 0x0B || data[12] != 0x05)
+                  return false;
+                id(tuya_tx_busy) = esp_ble_gap_config_adv_data_raw(data, sizeof(data)) == ESP_OK;
+                return id(tuya_tx_busy);
+            then:
+              - delay: 300ms
+              - lambda: |-
+                  static esp_ble_adv_params_t params = {};
+                  params.adv_int_min = 0x30;
+                  params.adv_int_max = 0x50;
+                  params.adv_type = ADV_TYPE_IND;
+                  params.own_addr_type = BLE_ADDR_TYPE_PUBLIC;
+                  params.channel_map = ADV_CHNL_ALL;
+                  params.adv_filter_policy = ADV_FILTER_ALLOW_SCAN_ANY_CON_ANY;
+                  id(tuya_tx_started) = esp_ble_gap_start_advertising(&params) == ESP_OK;
+              - delay: 700ms
+              - lambda: |-
+                  if (id(tuya_tx_started))
+                    id(tuya_tx_started) = esp_ble_gap_stop_advertising() == ESP_OK;
+                  id(tuya_tx_busy) = false;
+              - api.respond:
+                  success: !lambda return id(tuya_tx_started);
+                  error_message: "ESP32 could not start or stop BLE advertising"
+            else:
+              - api.respond:
+                  success: false
+                  error_message: "BLE transmitter is busy or rejected the frame"
