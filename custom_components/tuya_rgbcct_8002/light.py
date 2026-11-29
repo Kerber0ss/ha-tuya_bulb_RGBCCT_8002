@@ -94,8 +94,10 @@ class TuyaLight(LightEntity, RestoreEntity):
             self._attr_brightness = brightness
             self._attr_color_temp_kelvin = kelvin
             self._attr_hs_color = hs
+            self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs) -> None:
         async with self._lock:
             await self._entry.runtime_data.async_send(self._entry, (power_dp(False),), self._context)
             self._attr_is_on = False
+            self.async_write_ha_state()
